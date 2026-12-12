@@ -3,20 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STM32 Voice Bridge — SH1106 OLED</title>
+  <title>HK VoiceOS — STM32 Bluetooth & Telemetry Studio</title>
   <style>
     :root {
-      --bg: #0b0f19;
-      --surface: #111827;
-      --surface-2: #1a2336;
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-      --radius: 16px;
+      --bg: #060913;
+      --panel: rgba(15, 23, 42, 0.78);
+      --panel-solid: #0f172a;
+      --panel-2: #162038;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-glow: rgba(56, 189, 248, 0.45);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --violet: #8b5cf6;
+      --radius: 18px;
     }
 
     * {
@@ -26,111 +29,253 @@
     }
 
     body {
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.12), transparent 40%),
-                  radial-gradient(circle at bottom left, rgba(34, 197, 94, 0.08), transparent 40%),
-                  var(--bg);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px circle at 88% -10%, rgba(56, 189, 248, 0.16), transparent 55%),
+        radial-gradient(700px circle at 10% 110%, rgba(16, 185, 129, 0.12), transparent 55%),
+        radial-gradient(600px circle at 50% 45%, rgba(139, 92, 246, 0.07), transparent 60%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 28px 18px;
-      line-height: 1.6;
+      padding: 22px 16px 36px;
+      line-height: 1.55;
     }
 
-    .container {
-      max-width: 980px;
+    .app {
+      max-width: 1180px;
       margin: 0 auto;
     }
 
-    .header {
+    /* Top Bar */
+    .topbar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 16px;
-      background: var(--surface);
+      background: var(--panel);
+      backdrop-filter: blur(16px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px 24px;
+      padding: 18px 24px;
       margin-bottom: 18px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
     }
 
-    .brand h1 {
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: 0.2px;
+    .brand-wrap {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 14px;
     }
 
-    .brand p {
+    .logo-orb {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: #030712;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-wrap h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-wrap p {
+      font-size: 0.85rem;
       color: var(--muted);
-      font-size: 0.9rem;
-      margin-top: 4px;
     }
 
-    .badges {
+    /* Live Status Strip */
+    .status-cluster {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
+      align-items: center;
     }
 
-    .badge {
+    .pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       padding: 8px 14px;
       border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      background: var(--surface-2);
+      background: var(--panel-2);
       border: 1px solid var(--border);
+      font-size: 0.83rem;
+      font-weight: 700;
+      transition: all 0.25s ease;
     }
 
-    .dot {
-      width: 9px;
-      height: 9px;
+    .led {
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
-      background: var(--danger);
+      background: var(--rose);
+      transition: all 0.25s ease;
     }
 
-    .badge.ok .dot {
-      background: var(--accent-2);
-      box-shadow: 0 0 10px var(--accent-2);
+    .pill.idle .led {
+      background: var(--amber);
+      box-shadow: 0 0 12px var(--amber);
+      animation: pulseAmber 1.6s infinite;
     }
 
-    .badge.listening .dot {
-      background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
+    .pill.streaming .led {
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+      animation: pulseGreen 1.2s infinite;
     }
 
-    .grid {
+    .pill.mic-on .led {
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+      animation: pulseCyan 1.1s infinite;
+    }
+
+    @keyframes pulseAmber {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    @keyframes pulseGreen {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.18); }
+    }
+    @keyframes pulseCyan {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.15); }
+    }
+
+    /* Diagnostic Banner */
+    .diag-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      font-size: 0.9rem;
+      transition: all 0.3s ease;
+    }
+
+    .diag-banner.state-disconnected {
+      border-color: rgba(244, 63, 94, 0.35);
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.12), rgba(15, 23, 42, 0.92));
+    }
+
+    .diag-banner.state-idle {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(15, 23, 42, 0.92));
+    }
+
+    .diag-banner.state-active {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.14), rgba(15, 23, 42, 0.92));
+    }
+
+    .diag-text strong {
+      display: block;
+      font-size: 0.95rem;
+    }
+
+    .diag-text span {
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    .traffic-indicators {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: Consolas, monospace;
+      font-size: 0.83rem;
+      direction: ltr;
+    }
+
+    .io-lamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #080d1a;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      transition: all 0.12s ease;
+    }
+
+    .io-lamp.flash-rx {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .io-lamp.flash-tx {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
+    }
+
+    /* Main Grid */
+    .main-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: 1.05fr 1.15fr;
       gap: 18px;
       margin-bottom: 18px;
     }
 
+    @media (max-width: 860px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .card {
-      background: var(--surface);
+      background: var(--panel);
+      backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 20px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
     }
 
     .card-title {
-      font-size: 1rem;
+      font-size: 1.02rem;
       font-weight: 700;
-      margin-bottom: 14px;
-      color: var(--text);
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      gap: 8px;
     }
 
-    .controls {
+    .tag {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .row {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
@@ -138,309 +283,551 @@
     }
 
     select, input[type="text"] {
-      background: var(--surface-2);
+      background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 0.95rem;
+      padding: 10px 13px;
+      font-size: 0.9rem;
       outline: none;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     select:focus, input[type="text"]:focus {
-      border-color: var(--accent);
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
     }
 
     button {
       border: none;
       border-radius: 12px;
       padding: 10px 16px;
-      font-size: 0.92rem;
-      font-weight: 600;
+      font-size: 0.9rem;
+      font-weight: 700;
       cursor: pointer;
-      transition: transform 0.12s ease, opacity 0.2s ease, background 0.2s ease;
-      color: #08101c;
-      background: var(--accent);
+      transition: transform 0.12s ease, filter 0.2s ease, opacity 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
     }
 
     button:hover:not(:disabled) {
       transform: translateY(-1px);
-      opacity: 0.95;
+      filter: brightness(1.08);
     }
 
     button:disabled {
-      opacity: 0.45;
+      opacity: 0.42;
       cursor: not-allowed;
     }
 
-    .btn-secondary {
-      background: var(--surface-2);
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #04101d;
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #03150e;
+    }
+
+    .btn-rose {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
     }
 
-    .btn-success {
-      background: var(--accent-2);
-      color: #06140b;
-    }
-
-    .btn-danger {
-      background: var(--danger);
-      color: #fff;
-    }
-
-    .oled-preview {
+    /* Port Info Box */
+    .port-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
       margin-top: 14px;
-      background: #05080f;
-      border: 2px solid #1e293b;
+    }
+
+    .mini-stat {
+      background: #090f1d;
+      border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 10px 12px;
+    }
+
+    .mini-stat .lbl {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .mini-stat .val {
       font-family: Consolas, monospace;
-      color: #7dd3fc;
-      min-height: 92px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+      direction: ltr;
+      text-align: right;
+    }
+
+    /* STM32 Mic Telemetry Meter */
+    .telemetry-box {
+      margin-top: 14px;
+      background: #080d1a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .telemetry-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: #131c31;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #38bdf8, #f59e0b);
+      border-radius: 999px;
+      transition: width 0.12s ease;
+    }
+
+    .toggles {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      gap: 8px;
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
     }
 
-    .oled-meta {
-      font-size: 0.75rem;
-      color: #64748b;
-      border-bottom: 1px solid #1e293b;
-      padding-bottom: 6px;
-      margin-bottom: 8px;
+    .toggles label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    /* OLED Simulator */
+    .oled-shell {
+      margin-top: 14px;
+      background: #03050a;
+      border: 2px solid #1e293b;
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.08);
+    }
+
+    .oled-top {
       display: flex;
       justify-content: space-between;
+      font-family: Consolas, monospace;
+      font-size: 0.76rem;
+      color: #64748b;
+      border-bottom: 1px solid #172033;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      direction: ltr;
     }
 
-    .oled-text {
-      font-size: 1rem;
-      color: #e0f2fe;
+    .oled-screen {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 1.05rem;
+      color: #7dd3fc;
+      text-shadow: 0 0 8px rgba(125, 211, 252, 0.35);
+      min-height: 68px;
       word-break: break-word;
       direction: ltr;
       text-align: left;
     }
 
-    .input-row {
+    .oled-interim {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: #64748b;
+      font-style: italic;
+      min-height: 20px;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .send-bar {
       display: flex;
       gap: 10px;
       margin-top: 12px;
     }
 
-    .input-row input {
+    .send-bar input {
       flex: 1;
       direction: ltr;
       text-align: left;
     }
 
-    .options-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-top: 14px;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-
-    .options-row label {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      cursor: pointer;
-    }
-
-    .log-box {
-      background: #060911;
+    /* Live Terminal */
+    .terminal-card {
+      background: var(--panel);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .terminal {
+      background: #04070f;
+      border: 1px solid rgba(148, 163, 184, 0.12);
       border-radius: 12px;
       padding: 14px;
-      height: 220px;
+      height: 230px;
       overflow-y: auto;
       font-family: Consolas, Monaco, monospace;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       direction: ltr;
       text-align: left;
     }
 
-    .log-line {
-      margin-bottom: 5px;
+    .log-entry {
+      margin-bottom: 4px;
       white-space: pre-wrap;
       word-break: break-word;
     }
 
-    .log-time {
-      color: #64748b;
-    }
-
-    .log-tx {
-      color: #4ade80;
-    }
-
-    .log-rx {
-      color: #38bdf8;
-    }
-
-    .log-err {
-      color: #f87171;
-    }
-
-    .log-info {
-      color: #cbd5e1;
-    }
-
-    .hint {
-      margin-top: 10px;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
+    .c-time { color: #475569; }
+    .c-tx { color: #34d399; }
+    .c-rx { color: #38bdf8; }
+    .c-warn { color: #fbbf24; }
+    .c-err { color: #fb7185; }
+    .c-sys { color: #cbd5e1; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <div class="brand">
-        <h1>STM32 Bluetooth Speech Bridge</h1>
-        <p>تحويل الصوت إلى نص وإرساله عبر البلوتوث / السيريال لعرضه على شاشة SH1106 OLED</p>
-      </div>
-      <div class="badges">
-        <div id="connBadge" class="badge">
-          <span class="dot"></span>
-          <span id="connLabel">غير متصل</span>
-        </div>
-        <div id="micBadge" class="badge">
-          <span class="dot"></span>
-          <span id="micLabel">الميكروفون متوقف</span>
+  <div class="app">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="logo-orb">HK</div>
+        <div>
+          <h1>HK VoiceOS — STM32 Bluetooth & Serial Studio</h1>
+          <p>تحويل الكلام إلى نص وبثه لحظياً عبر البلوتوث / منفذ ST-Serial إلى شاشة SH1106 OLED</p>
         </div>
       </div>
-    </div>
 
-    <div class="grid">
-      <div class="card">
-        <div class="card-title">
-          <span>1. الاتصال بالبلوتوث / السيريال</span>
+      <div class="status-cluster">
+        <div id="linkPill" class="pill">
+          <span class="led"></span>
+          <span id="linkPillText">غير متصل بالمنفذ</span>
         </div>
-        <div class="controls">
-          <button id="connectBtn">ربط المنفذ (COM)</button>
-          <button id="disconnectBtn" class="btn-secondary" disabled>فصل</button>
-          <select id="baudSelect" title="Baud Rate">
-            <option value="9600" selected>9600 baud</option>
-            <option value="115200">115200 baud</option>
-            <option value="38400">38400 baud</option>
+        <div id="micPill" class="pill">
+          <span class="led"></span>
+          <span id="micPillText">الميكروفون متوقف</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live Diagnostic Banner -->
+    <section id="diagBanner" class="diag-banner state-disconnected">
+      <div class="diag-text">
+        <strong id="diagTitle">الحالة: في انتظار ربط منفذ البلوتوث أو السيريال (COM / ST Port)</strong>
+        <span id="diagSub">اضغط على "ربط البلوتوث / المنفذ" واختر بورت البلوتوث أو قطعة ST/FTDI.</span>
+      </div>
+
+      <div class="traffic-indicators">
+        <div id="rxLamp" class="io-lamp">RX: <span id="rxCount">0</span></div>
+        <div id="txLamp" class="io-lamp">TX: <span id="txCount">0</span></div>
+        <div class="io-lamp">LAST: <span id="lastSeen">--</span></div>
+      </div>
+    </section>
+
+    <!-- Main Controls Grid -->
+    <div class="main-grid">
+      <!-- Left Card: Connection & Hardware Telemetry -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">1. بوابة الاتصال (Bluetooth / ST Serial)</div>
+          <span class="tag">Web Serial API</span>
+        </div>
+
+        <div class="row">
+          <button id="connectBtn" class="btn-primary">ربط البلوتوث / المنفذ</button>
+          <button id="quickReconnectBtn" class="btn-ghost" title="إعادة الاتصال بآخر بورت مصرح به">اتصال سريع</button>
+          <button id="disconnectBtn" class="btn-ghost" disabled>فصل</button>
+        </div>
+
+        <div class="row" style="margin-top: 10px;">
+          <select id="portProfile" title="نوع المنفذ">
+            <option value="bt" selected>Bluetooth SPP (HC-05 / HC-06)</option>
+            <option value="st">ST / FTDI Serial (PA2/PA3)</option>
           </select>
-          <button id="testBtn" class="btn-secondary" disabled>إرسال اختبار</button>
+
+          <select id="baudRate" title="سرعة النقل">
+            <option value="9600" selected>9600 baud</option>
+            <option value="38400">38400 baud</option>
+            <option value="115200">115200 baud</option>
+          </select>
+
+          <button id="pingBtn" class="btn-ghost" disabled>فحص النبض (READ)</button>
         </div>
 
-        <div class="options-row">
-          <label>
-            <input type="checkbox" id="autoListenChk" checked />
-            بدء الاستماع تلقائياً عند الاتصال
-          </label>
-          <label>
-            <input type="checkbox" id="autoStartOnVoxChk" />
-            تفعيل الاستماع عند استقبال VOX / VOICE من STM32
-          </label>
+        <div class="port-meta-grid">
+          <div class="mini-stat">
+            <div class="lbl">حالة التدفق</div>
+            <div id="streamStateVal" class="val">OFFLINE</div>
+          </div>
+          <div class="mini-stat">
+            <div class="lbl">معرّف المنفذ</div>
+            <div id="portInfoVal" class="val">--</div>
+          </div>
+          <div class="mini-stat">
+            <div class="lbl">صوت STM32 (PA0)</div>
+            <div id="stmVoxVal" class="val">VOX:0</div>
+          </div>
         </div>
 
-        <p class="hint">
-          ملاحظة: تأكد من إغلاق أي Serial Monitor آخر يستخدم نفس المنفذ قبل الضغط على ربط المنفذ.
-        </p>
+        <div class="telemetry-box">
+          <div class="telemetry-head">
+            <span>مستوى ميكروفون STM32 القادم عبر البلوتوث</span>
+            <span id="stmMicText" style="font-family: Consolas, monospace;">MIC: 0% | P2P: 0</span>
+          </div>
+          <div class="meter-track">
+            <div id="stmMicBar" class="meter-fill"></div>
+          </div>
+        </div>
+
+        <div class="toggles">
+          <label>
+            <input type="checkbox" id="autoMicOnConnect" checked />
+            تشغيل التعرف الصوتي تلقائياً فور نجاح الاتصال
+          </label>
+          <label>
+            <input type="checkbox" id="triggerByStmVox" />
+            بدء الالتقاط الصوتي عند إرسال STM32 إشارة VOX:1
+          </label>
+          <label>
+            <input type="checkbox" id="hidePingLogs" />
+            إخفاء رسائل MIC المتكررة من السجل لتوضيح النصوص
+          </label>
+        </div>
       </div>
 
+      <!-- Right Card: Speech to Text & OLED Preview -->
       <div class="card">
-        <div class="card-title">
-          <span>2. تحويل الصوت إلى نص</span>
-          <select id="langSelect">
+        <div class="card-header">
+          <div class="card-title">2. محرك تحويل الصوت إلى نص</div>
+          <select id="speechLang">
             <option value="en-US" selected>English (en-US)</option>
             <option value="en-GB">English UK (en-GB)</option>
             <option value="ar-EG">العربية (ar-EG)</option>
           </select>
         </div>
 
-        <div class="controls">
-          <button id="startVoiceBtn" class="btn-success" disabled>بدء التسجيل الصوتي</button>
-          <button id="stopVoiceBtn" class="btn-danger" disabled>إيقاف</button>
-          <button id="clearScreenBtn" class="btn-secondary" disabled>مسح الشاشة</button>
+        <div class="row">
+          <button id="startVoiceBtn" class="btn-emerald" disabled>بدء التحدث</button>
+          <button id="stopVoiceBtn" class="btn-rose" disabled>إيقاف الميكروفون</button>
+          <button id="testMsgBtn" class="btn-ghost" disabled>إرسال رسالة اختبار</button>
+          <button id="clearOledBtn" class="btn-ghost" disabled>مسح الشاشة</button>
         </div>
 
-        <div class="oled-preview">
-          <div class="oled-meta">
-            <span>SH1106 128x64 PREVIEW</span>
-            <span id="charCount">0 / 110</span>
+        <div class="oled-shell">
+          <div class="oled-top">
+            <span>SH1106 128x64 LIVE MIRROR</span>
+            <span id="charCounter">0 / 110 CHARS</span>
           </div>
-          <div id="oledPreviewText" class="oled-text">Waiting for text...</div>
+          <div id="oledScreenText" class="oled-screen">Waiting for Bluetooth link...</div>
+          <div id="interimText" class="oled-interim"></div>
         </div>
 
-        <div class="input-row">
-          <input id="manualInput" type="text" placeholder="Type text to send to OLED..." disabled />
-          <button id="sendBtn" disabled>إرسال</button>
+        <div class="send-bar">
+          <input id="manualTextInput" type="text" placeholder="اكتب نصاً بالإنجليزية لإرساله فوراً للشاشة..." disabled />
+          <button id="sendManualBtn" class="btn-primary" disabled>إرسال</button>
         </div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title">
-        <span>سجل العمليات المباشر</span>
-        <button id="clearLogBtn" class="btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">مسح السجل</button>
+    <!-- Live Log -->
+    <section class="terminal-card">
+      <div class="card-header" style="margin-bottom: 10px;">
+        <div class="card-title">سجل البيانات والتشخيص المباشر (TX / RX Monitor)</div>
+        <button id="clearLogBtn" class="btn-ghost" style="padding: 6px 12px; font-size: 0.8rem;">مسح السجل</button>
       </div>
-      <div id="logBox" class="log-box"></div>
-    </div>
+      <div id="terminalLog" class="terminal"></div>
+    </section>
   </div>
 
   <script>
+    // Elements
     const connectBtn = document.getElementById("connectBtn");
+    const quickReconnectBtn = document.getElementById("quickReconnectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
-    const baudSelect = document.getElementById("baudSelect");
-    const testBtn = document.getElementById("testBtn");
-    const langSelect = document.getElementById("langSelect");
+    const portProfile = document.getElementById("portProfile");
+    const baudRateSelect = document.getElementById("baudRate");
+    const pingBtn = document.getElementById("pingBtn");
+
+    const linkPill = document.getElementById("linkPill");
+    const linkPillText = document.getElementById("linkPillText");
+    const micPill = document.getElementById("micPill");
+    const micPillText = document.getElementById("micPillText");
+
+    const diagBanner = document.getElementById("diagBanner");
+    const diagTitle = document.getElementById("diagTitle");
+    const diagSub = document.getElementById("diagSub");
+    const rxLamp = document.getElementById("rxLamp");
+    const txLamp = document.getElementById("txLamp");
+    const rxCountEl = document.getElementById("rxCount");
+    const txCountEl = document.getElementById("txCount");
+    const lastSeenEl = document.getElementById("lastSeen");
+
+    const streamStateVal = document.getElementById("streamStateVal");
+    const portInfoVal = document.getElementById("portInfoVal");
+    const stmVoxVal = document.getElementById("stmVoxVal");
+    const stmMicText = document.getElementById("stmMicText");
+    const stmMicBar = document.getElementById("stmMicBar");
+
+    const autoMicOnConnect = document.getElementById("autoMicOnConnect");
+    const triggerByStmVox = document.getElementById("triggerByStmVox");
+    const hidePingLogs = document.getElementById("hidePingLogs");
+
+    const speechLang = document.getElementById("speechLang");
     const startVoiceBtn = document.getElementById("startVoiceBtn");
     const stopVoiceBtn = document.getElementById("stopVoiceBtn");
-    const clearScreenBtn = document.getElementById("clearScreenBtn");
-    const manualInput = document.getElementById("manualInput");
-    const sendBtn = document.getElementById("sendBtn");
+    const testMsgBtn = document.getElementById("testMsgBtn");
+    const clearOledBtn = document.getElementById("clearOledBtn");
+    const oledScreenText = document.getElementById("oledScreenText");
+    const interimText = document.getElementById("interimText");
+    const charCounter = document.getElementById("charCounter");
+    const manualTextInput = document.getElementById("manualTextInput");
+    const sendManualBtn = document.getElementById("sendManualBtn");
+    const terminalLog = document.getElementById("terminalLog");
     const clearLogBtn = document.getElementById("clearLogBtn");
-    const autoListenChk = document.getElementById("autoListenChk");
-    const autoStartOnVoxChk = document.getElementById("autoStartOnVoxChk");
 
-    const connBadge = document.getElementById("connBadge");
-    const connLabel = document.getElementById("connLabel");
-    const micBadge = document.getElementById("micBadge");
-    const micLabel = document.getElementById("micLabel");
-    const oledPreviewText = document.getElementById("oledPreviewText");
-    const charCount = document.getElementById("charCount");
-    const logBox = document.getElementById("logBox");
+    // Runtime State
+    let activePort = null;
+    let portWriter = null;
+    let portReader = null;
+    let keepReading = false;
+    let userClosed = false;
+    let rxLineBuffer = "";
 
-    let port = null;
-    let writer = null;
-    let reader = null;
-    let readLoopActive = false;
-    let manualDisconnect = false;
-    let rxPartial = "";
+    let rxPackets = 0;
+    let txPackets = 0;
+    let lastActivityAt = 0;
+    let connectedAt = 0;
+    let watchdogTimer = null;
 
-    function nowTime() {
-      const d = new Date();
-      return d.toTimeString().split(" ")[0];
+    function timestamp() {
+      return new Date().toTimeString().split(" ")[0];
     }
 
-    function appendLog(type, text) {
-      const line = document.createElement("div");
-      line.className = "log-line";
-      const cls = type === "tx" ? "log-tx"
-                : type === "rx" ? "log-rx"
-                : type === "err" ? "log-err"
-                : "log-info";
-      line.innerHTML = `<span class="log-time">[${nowTime()}]</span> <span class="${cls}">${escapeHtml(text)}</span>`;
-      logBox.appendChild(line);
-      logBox.scrollTop = logBox.scrollHeight;
-    }
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, (m) => ({
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, (c) => ({
         "&": "&", "<": "<", ">": ">", '"': """, "'": "'"
-      }[m]));
+      }[c]));
     }
 
-    function sanitizeForOled(raw) {
+    function logLine(kind, msg) {
+      const div = document.createElement("div");
+      div.className = "log-entry";
+      const clsMap = {
+        tx: "c-tx",
+        rx: "c-rx",
+        warn: "c-warn",
+        err: "c-err",
+        sys: "c-sys"
+      };
+      div.innerHTML = `<span class="c-time">[${timestamp()}]</span> <span class="${clsMap[kind] || "c-sys"}">${escapeHtml(msg)}</span>`;
+      terminalLog.appendChild(div);
+      terminalLog.scrollTop = terminalLog.scrollHeight;
+    }
+
+    function flashLamp(el, cls) {
+      el.classList.add(cls);
+      setTimeout(() => el.classList.remove(cls), 180);
+    }
+
+    function updateConnectionDiagnostics() {
+      if (!activePort) {
+        linkPill.className = "pill";
+        linkPillText.textContent = "غير متصل بالمنفذ";
+        diagBanner.className = "diag-banner state-disconnected";
+        diagTitle.textContent = "الحالة: غير متصل بأي منفذ بلوتوث أو سيريال";
+        diagSub.textContent = "اختر نوع المنفذ واضغط 'ربط البلوتوث / المنفذ' للبدء.";
+        streamStateVal.textContent = "OFFLINE";
+        lastSeenEl.textContent = "--";
+        return;
+      }
+
+      const now = Date.now();
+      const idleSec = lastActivityAt ? Math.floor((now - lastActivityAt) / 1000) : Math.floor((now - connectedAt) / 1000);
+
+      if (rxPackets === 0 && txPackets === 0) {
+        linkPill.className = "pill idle";
+        linkPillText.textContent = "متصل — لا توجد بيانات";
+        diagBanner.className = "diag-banner state-idle";
+        diagTitle.textContent = `متصل بالمنفذ لكن مفيش حاجة بتتبعت حالياً (${idleSec}s)`;
+        diagSub.textContent = "تأكد إن موديول البلوتوث واصل بـ RX/TX والـ STM32 شغال، أو اضغط 'فحص النبض (READ)'.";
+        streamStateVal.textContent = "CONNECTED / NO DATA";
+        lastSeenEl.textContent = "NONE";
+      } else if (idleSec >= 3) {
+        linkPill.className = "pill idle";
+        linkPillText.textContent = "متصل — خامل (صامت)";
+        diagBanner.className = "diag-banner state-idle";
+        diagTitle.textContent = `المنفذ مفتوح لكن توقف الإرسال منذ ${idleSec} ثانية`;
+        diagSub.textContent = "تم تبادل بيانات سابقاً، لكن لا توجد حزم جديدة الآن.";
+        streamStateVal.textContent = `IDLE (${idleSec}s)`;
+        lastSeenEl.textContent = `${idleSec}s ago`;
+      } else {
+        linkPill.className = "pill streaming";
+        linkPillText.textContent = "متصل — يبث بنشاط";
+        diagBanner.className = "diag-banner state-active";
+        diagTitle.textContent = "الاتصال نشط والبيانات بتتبعت وتستقبل بنجاح";
+        diagSub.textContent = `تم استقبال ${rxPackets} حزمة وإرسال ${txPackets} رسالة إلى شاشة SH1106.`;
+        streamStateVal.textContent = "STREAMING OK";
+        lastSeenEl.textContent = "NOW";
+      }
+    }
+
+    function setUiConnected(isConnected) {
+      connectBtn.disabled = isConnected;
+      disconnectBtn.disabled = !isConnected;
+      baudRateSelect.disabled = isConnected;
+      portProfile.disabled = isConnected;
+      pingBtn.disabled = !isConnected;
+      startVoiceBtn.disabled = !isConnected || !recognition;
+      testMsgBtn.disabled = !isConnected;
+      clearOledBtn.disabled = !isConnected;
+      manualTextInput.disabled = !isConnected;
+      sendManualBtn.disabled = !isConnected;
+
+      if (!isConnected) {
+        portInfoVal.textContent = "--";
+        stmVoxVal.textContent = "VOX:0";
+        stmMicText.textContent = "MIC: 0% | P2P: 0";
+        stmMicBar.style.width = "0%";
+      }
+      updateConnectionDiagnostics();
+    }
+
+    function setMicUi(isListening) {
+      micPill.className = isListening ? "pill mic-on" : "pill";
+      micPillText.textContent = isListening ? "الميكروفون يستمع..." : "الميكروفون متوقف";
+      startVoiceBtn.disabled = isListening || !activePort || !recognition;
+      stopVoiceBtn.disabled = !isListening;
+      if (!isListening) interimText.textContent = "";
+    }
+
+    function cleanForOled(raw) {
       return raw
         .replace(/[\r\n]+/g, " ")
         .replace(/\s+/g, " ")
@@ -448,222 +835,312 @@
         .slice(0, 110);
     }
 
-    function updatePreview(text) {
-      oledPreviewText.textContent = text || " ";
-      charCount.textContent = `${text.length} / 110`;
+    function updateOledPreview(text) {
+      oledScreenText.textContent = text || " ";
+      charCounter.textContent = `${text.length} / 110 CHARS`;
     }
 
-    function setConnectedState(connected) {
-      connBadge.classList.toggle("ok", connected);
-      connLabel.textContent = connected ? "متصل" : "غير متصل";
-      connectBtn.disabled = connected;
-      disconnectBtn.disabled = !connected;
-      baudSelect.disabled = connected;
-      testBtn.disabled = !connected;
-      startVoiceBtn.disabled = !connected || !recognition;
-      clearScreenBtn.disabled = !connected;
-      manualInput.disabled = !connected;
-      sendBtn.disabled = !connected;
-    }
-
-    function setMicState(listening) {
-      micBadge.classList.toggle("listening", listening);
-      micLabel.textContent = listening ? "جاري الاستماع..." : "الميكروفون متوقف";
-      startVoiceBtn.disabled = listening || !port || !recognition;
-      stopVoiceBtn.disabled = !listening;
-    }
-
-    async function sendLine(rawText) {
-      if (!port || !port.writable) {
-        appendLog("err", "المنفذ غير متصل لإرسال البيانات.");
+    async function sendSerialLine(rawText, isCommand = false) {
+      if (!activePort || !activePort.writable) {
+        logLine("err", "لا يوجد منفذ مفتوح للإرسال.");
         return;
       }
-      const clean = sanitizeForOled(rawText);
-      if (!clean) return;
+      const payload = isCommand ? rawText.trim() : cleanForOled(rawText);
+      if (!payload) return;
 
       try {
-        if (!writer) writer = port.writable.getWriter();
-        await writer.write(new TextEncoder().encode(clean + "\n"));
-        updatePreview(clean);
-        appendLog("tx", "TX -> " + clean);
+        if (!portWriter) portWriter = activePort.writable.getWriter();
+        await portWriter.write(new TextEncoder().encode(payload + "\n"));
+        txPackets++;
+        txCountEl.textContent = String(txPackets);
+        lastActivityAt = Date.now();
+        flashLamp(txLamp, "flash-tx");
+        updateConnectionDiagnostics();
+
+        if (!isCommand) {
+          updateOledPreview(payload);
+        }
+        logLine("tx", `TX -> ${payload}`);
       } catch (err) {
-        appendLog("err", "فشل الإرسال: " + err.message);
+        logLine("err", `فشل الإرسال: ${err.message}`);
       }
     }
 
-    async function readSerialLoop() {
-      readLoopActive = true;
+    function handleIncomingStmLine(line) {
+      rxPackets++;
+      rxCountEl.textContent = String(rxPackets);
+      lastActivityAt = Date.now();
+      flashLamp(rxLamp, "flash-rx");
+      updateConnectionDiagnostics();
+
+      // Parse MIC:<level> | P2P:<val> | VOX:<0/1>
+      const micMatch = line.match(/MIC:(\d+)\s*\|\s*P2P:(\d+)\s*\|\s*VOX:(\d+)/i);
+      if (micMatch) {
+        const lvl = Math.min(100, Math.max(0, Number(micMatch[1])));
+        const p2p = Number(micMatch[2]);
+        const vox = micMatch[3] === "1";
+
+        stmMicBar.style.width = `${lvl}%`;
+        stmMicText.textContent = `MIC: ${lvl}% | P2P: ${p2p}`;
+        stmVoxVal.textContent = vox ? "VOX:1 (SOUND)" : "VOX:0";
+        stmVoxVal.style.color = vox ? "#34d399" : "#94a3b8";
+
+        if (vox && triggerByStmVox.checked && recognition && stopVoiceBtn.disabled) {
+          try { recognition.start(); } catch (_) {}
+        }
+
+        if (!hidePingLogs.checked) {
+          logLine("rx", `RX <- ${line}`);
+        }
+        return;
+      }
+
+      if (line.includes("EVT:VOICE_DETECTED") && triggerByStmVox.checked && recognition && stopVoiceBtn.disabled) {
+        try { recognition.start(); } catch (_) {}
+      }
+
+      logLine("rx", `RX <- ${line}`);
+    }
+
+    async function startReadLoop() {
+      keepReading = true;
       const decoder = new TextDecoder();
-      while (port && port.readable && readLoopActive) {
-        reader = port.readable.getReader();
+
+      while (activePort && activePort.readable && keepReading) {
+        portReader = activePort.readable.getReader();
         try {
           while (true) {
-            const { value, done } = await reader.read();
+            const { value, done } = await portReader.read();
             if (done) break;
             if (value) {
-              rxPartial += decoder.decode(value, { stream: true });
-              const parts = rxPartial.split(/\r?\n/);
-              rxPartial = parts.pop();
-              for (const line of parts) {
-                const trimmed = line.trim();
-                if (!trimmed) continue;
-                appendLog("rx", "RX <- " + trimmed);
-                if (autoStartOnVoxChk.checked && (trimmed.includes("VOX:1") || trimmed.includes("VOICE_DETECTED"))) {
-                  if (recognition && stopVoiceBtn.disabled) {
-                    try { recognition.start(); } catch (_) {}
-                  }
-                }
+              rxLineBuffer += decoder.decode(value, { stream: true });
+              const lines = rxLineBuffer.split(/\r?\n/);
+              rxLineBuffer = lines.pop();
+              for (const rawLine of lines) {
+                const trimmed = rawLine.trim();
+                if (trimmed) handleIncomingStmLine(trimmed);
               }
             }
           }
         } catch (err) {
-          if (!manualDisconnect) {
-            appendLog("err", "انقطاع القراءة من المنفذ: " + err.message);
+          if (!userClosed) {
+            logLine("err", `انقطع الاتصال بالمنفذ: ${err.message}`);
           }
           break;
         } finally {
-          if (reader) {
-            try { reader.releaseLock(); } catch (_) {}
-            reader = null;
+          if (portReader) {
+            try { portReader.releaseLock(); } catch (_) {}
+            portReader = null;
           }
         }
       }
-      readLoopActive = false;
-      if (!manualDisconnect && port) {
-        await disconnectPort();
+
+      keepReading = false;
+      if (!userClosed && activePort) {
+        await closeSerialPort();
       }
     }
 
-    async function connectPort() {
-      if (!("serial" in navigator)) {
-        appendLog("err", "المتصفح لا يدعم Web Serial API. استخدم Chrome أو Edge.");
-        return;
-      }
+    async function openSerialPort(selectedPort) {
       try {
-        manualDisconnect = false;
-        const selectedPort = await navigator.serial.requestPort();
-        const baudRate = Number(baudSelect.value);
-        await selectedPort.open({ baudRate });
-        port = selectedPort;
-        writer = port.writable.getWriter();
-        setConnectedState(true);
-        appendLog("info", `تم فتح المنفذ بنجاح بسرعة ${baudRate} baud.`);
-        readSerialLoop();
+        userClosed = false;
+        const baud = Number(baudRateSelect.value);
+        await selectedPort.open({ baudRate: baud });
 
-        if (autoListenChk.checked && recognition) {
+        activePort = selectedPort;
+        portWriter = activePort.writable.getWriter();
+        rxPackets = 0;
+        txPackets = 0;
+        rxCountEl.textContent = "0";
+        txCountEl.textContent = "0";
+        lastActivityAt = 0;
+        connectedAt = Date.now();
+
+        const info = selectedPort.getInfo ? selectedPort.getInfo() : {};
+        if (info.usbVendorId) {
+          portInfoVal.textContent = `USB ${info.usbVendorId.toString(16).toUpperCase()}:${(info.usbProductId || 0).toString(16).toUpperCase()}`;
+        } else {
+          portInfoVal.textContent = portProfile.value === "bt" ? "BT SPP PORT" : "SERIAL COM";
+        }
+
+        setUiConnected(true);
+        logLine("sys", `تم فتح المنفذ بنجاح (${baud} baud). جاري فحص تدفق البيانات...`);
+
+        if (watchdogTimer) clearInterval(watchdogTimer);
+        watchdogTimer = setInterval(updateConnectionDiagnostics, 1000);
+
+        startReadLoop();
+
+        if (autoMicOnConnect.checked && recognition) {
           try { recognition.start(); } catch (_) {}
         }
       } catch (err) {
-        appendLog("err", "تعذر فتح المنفذ: " + err.message);
+        logLine("err", `فشل فتح المنفذ: ${err.message}`);
+        logLine("warn", "تلميح: لو ظهر 'Failed to open serial port' تأكد من قفل Arduino Serial Monitor أو اختيار بورت البلوتوث الصحيح (Outgoing).");
       }
     }
 
-    async function disconnectPort() {
-      manualDisconnect = true;
-      readLoopActive = false;
+    async function requestAndConnect() {
+      if (!("serial" in navigator)) {
+        logLine("err", "المتصفح لا يدعم Web Serial. استخدم Google Chrome أو Microsoft Edge.");
+        return;
+      }
+      try {
+        const port = await navigator.serial.requestPort();
+        await openSerialPort(port);
+      } catch (err) {
+        if (err.name !== "NotFoundError") {
+          logLine("err", `تعذر اختيار المنفذ: ${err.message}`);
+        }
+      }
+    }
+
+    async function quickReconnect() {
+      if (!("serial" in navigator)) return;
+      try {
+        const ports = await navigator.serial.getPorts();
+        if (!ports.length) {
+          logLine("warn", "لا يوجد منفذ محفوظ مسبقاً. اضغط 'ربط البلوتوث / المنفذ' لاختياره أول مرة.");
+          return;
+        }
+        await openSerialPort(ports[0]);
+      } catch (err) {
+        logLine("err", `فشل الاتصال السريع: ${err.message}`);
+      }
+    }
+
+    async function closeSerialPort() {
+      userClosed = true;
+      keepReading = false;
+      if (watchdogTimer) {
+        clearInterval(watchdogTimer);
+        watchdogTimer = null;
+      }
       if (recognition && !stopVoiceBtn.disabled) {
         try { recognition.stop(); } catch (_) {}
       }
-      if (reader) {
-        try { await reader.cancel(); } catch (_) {}
-        try { reader.releaseLock(); } catch (_) {}
-        reader = null;
+      if (portReader) {
+        try { await portReader.cancel(); } catch (_) {}
+        try { portReader.releaseLock(); } catch (_) {}
+        portReader = null;
       }
-      if (writer) {
-        try { writer.releaseLock(); } catch (_) {}
-        writer = null;
+      if (portWriter) {
+        try { portWriter.releaseLock(); } catch (_) {}
+        portWriter = null;
       }
-      if (port) {
-        try { await port.close(); } catch (_) {}
-        port = null;
+      if (activePort) {
+        try { await activePort.close(); } catch (_) {}
+        activePort = null;
       }
-      setConnectedState(false);
-      setMicState(false);
-      appendLog("info", "تم فصل الاتصال بالمنفذ.");
+      setUiConnected(false);
+      setMicUi(false);
+      logLine("sys", "تم فصل المنفذ.");
     }
 
+    // Speech Recognition Setup
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
 
     if (SpeechRecognition) {
       recognition = new SpeechRecognition();
-      recognition.lang = langSelect.value;
+      recognition.lang = speechLang.value;
       recognition.continuous = true;
-      recognition.interimResults = false;
+      recognition.interimResults = true;
 
       recognition.onstart = () => {
-        setMicState(true);
-        appendLog("info", `بدأ الاستماع (${recognition.lang})...`);
+        setMicUi(true);
+        logLine("sys", `الميكروفون نشط (${recognition.lang}) — تحدث الآن...`);
       };
 
       recognition.onresult = (event) => {
-        const lastIdx = event.results.length - 1;
-        const transcript = event.results[lastIdx][0].transcript;
-        appendLog("info", "صوت -> " + transcript);
-        sendLine(transcript);
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const text = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            interimText.textContent = "";
+            logLine("sys", `STT -> "${text.trim()}"`);
+            sendSerialLine(text);
+          } else {
+            interim += text;
+          }
+        }
+        if (interim) {
+          interimText.textContent = `... ${interim}`;
+        }
       };
 
       recognition.onerror = (event) => {
-        appendLog("err", "خطأ في التعرف على الصوت: " + event.error);
+        logLine("err", `خطأ في التعرف الصوتي: ${event.error}`);
       };
 
       recognition.onend = () => {
-        setMicState(false);
-        if (port && !manualDisconnect && autoListenChk.checked) {
+        setMicUi(false);
+        if (activePort && !userClosed && autoMicOnConnect.checked) {
           setTimeout(() => {
-            if (port && !manualDisconnect && stopVoiceBtn.disabled) {
+            if (activePort && !userClosed && stopVoiceBtn.disabled) {
               try { recognition.start(); } catch (_) {}
             }
-          }, 300);
+          }, 280);
         }
       };
     } else {
-      appendLog("err", "متصفحك لا يدعم Web Speech API.");
+      logLine("err", "المتصفح لا يدعم Web Speech API.");
     }
 
-    langSelect.addEventListener("change", () => {
+    // Event Bindings
+    connectBtn.addEventListener("click", requestAndConnect);
+    quickReconnectBtn.addEventListener("click", quickReconnect);
+    disconnectBtn.addEventListener("click", closeSerialPort);
+    pingBtn.addEventListener("click", () => sendSerialLine("READ", true));
+
+    speechLang.addEventListener("change", () => {
       if (recognition) {
-        recognition.lang = langSelect.value;
-        appendLog("info", "تم تغيير لغة التعرف الصوتي إلى: " + recognition.lang);
-      }
-    });
-
-    connectBtn.addEventListener("click", connectPort);
-    disconnectBtn.addEventListener("click", disconnectPort);
-    testBtn.addEventListener("click", () => sendLine("HELLO STM32 OLED"));
-    clearScreenBtn.addEventListener("click", () => sendLine("   "));
-
-    sendBtn.addEventListener("click", () => {
-      sendLine(manualInput.value);
-      manualInput.value = "";
-    });
-
-    manualInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        sendLine(manualInput.value);
-        manualInput.value = "";
+        recognition.lang = speechLang.value;
+        logLine("sys", `تم ضبط لغة التعرف الصوتي على: ${recognition.lang}`);
       }
     });
 
     startVoiceBtn.addEventListener("click", () => {
       if (!recognition) return;
-      recognition.lang = langSelect.value;
-      try { recognition.start(); } catch (e) { appendLog("err", e.message); }
+      recognition.lang = speechLang.value;
+      try { recognition.start(); } catch (e) { logLine("err", e.message); }
     });
 
     stopVoiceBtn.addEventListener("click", () => {
       if (!recognition) return;
       try { recognition.stop(); } catch (_) {}
-      setMicState(false);
+      setMicUi(false);
+    });
+
+    testMsgBtn.addEventListener("click", () => sendSerialLine("HK VOICE LINK OK"));
+    clearOledBtn.addEventListener("click", () => sendSerialLine("   "));
+
+    sendManualBtn.addEventListener("click", () => {
+      sendSerialLine(manualTextInput.value);
+      manualTextInput.value = "";
+    });
+
+    manualTextInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        sendSerialLine(manualTextInput.value);
+        manualTextInput.value = "";
+      }
     });
 
     clearLogBtn.addEventListener("click", () => {
-      logBox.innerHTML = "";
+      terminalLog.innerHTML = "";
     });
 
-    setConnectedState(false);
-    setMicState(false);
-    appendLog("info", "الواجهة جاهزة. اضغط 'ربط المنفذ (COM)' للبدء.");
+    if ("serial" in navigator) {
+      navigator.serial.addEventListener("disconnect", () => {
+        logLine("warn", "تم فصل كابل أو موديول المنفذ من الجهاز.");
+        closeSerialPort();
+      });
+    }
+
+    setUiConnected(false);
+    setMicUi(false);
+    logLine("sys", "المنصة جاهزة. اضغط 'ربط البلوتوث / المنفذ' أو 'اتصال سريع'.");
   </script>
 </body>
 </html>
