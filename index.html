@@ -46,7 +46,6 @@
       margin: 0 auto;
     }
 
-    /* Top Bar */
     .topbar {
       display: flex;
       flex-wrap: wrap;
@@ -93,7 +92,6 @@
       color: var(--muted);
     }
 
-    /* Live Status Strip */
     .status-cluster {
       display: flex;
       flex-wrap: wrap;
@@ -153,7 +151,6 @@
       50% { opacity: 0.45; transform: scale(1.15); }
     }
 
-    /* Diagnostic Banner */
     .diag-banner {
       display: flex;
       flex-wrap: wrap;
@@ -227,7 +224,6 @@
       box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
     }
 
-    /* Main Grid */
     .main-grid {
       display: grid;
       grid-template-columns: 1.05fr 1.15fr;
@@ -343,7 +339,6 @@
       border: 1px solid var(--border);
     }
 
-    /* Port Info Box */
     .port-meta-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -373,7 +368,6 @@
       text-align: right;
     }
 
-    /* STM32 Mic Telemetry Meter */
     .telemetry-box {
       margin-top: 14px;
       background: #080d1a;
@@ -423,7 +417,6 @@
       cursor: pointer;
     }
 
-    /* OLED Simulator */
     .oled-shell {
       margin-top: 14px;
       background: #03050a;
@@ -478,7 +471,6 @@
       text-align: left;
     }
 
-    /* Live Terminal */
     .terminal-card {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -515,7 +507,6 @@
 </head>
 <body>
   <div class="app">
-    <!-- Top Header -->
     <header class="topbar">
       <div class="brand-wrap">
         <div class="logo-orb">HK</div>
@@ -537,7 +528,6 @@
       </div>
     </header>
 
-    <!-- Live Diagnostic Banner -->
     <section id="diagBanner" class="diag-banner state-disconnected">
       <div class="diag-text">
         <strong id="diagTitle">الحالة: في انتظار ربط منفذ البلوتوث أو السيريال (COM / ST Port)</strong>
@@ -551,9 +541,7 @@
       </div>
     </section>
 
-    <!-- Main Controls Grid -->
     <div class="main-grid">
-      <!-- Left Card: Connection & Hardware Telemetry -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">1. بوابة الاتصال (Bluetooth / ST Serial)</div>
@@ -622,7 +610,6 @@
         </div>
       </div>
 
-      <!-- Right Card: Speech to Text & OLED Preview -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">2. محرك تحويل الصوت إلى نص</div>
@@ -656,7 +643,6 @@
       </div>
     </div>
 
-    <!-- Live Log -->
     <section class="terminal-card">
       <div class="card-header" style="margin-bottom: 10px;">
         <div class="card-title">سجل البيانات والتشخيص المباشر (TX / RX Monitor)</div>
@@ -667,7 +653,6 @@
   </div>
 
   <script>
-    // Elements
     const connectBtn = document.getElementById("connectBtn");
     const quickReconnectBtn = document.getElementById("quickReconnectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
@@ -712,7 +697,6 @@
     const terminalLog = document.getElementById("terminalLog");
     const clearLogBtn = document.getElementById("clearLogBtn");
 
-    // Runtime State
     let activePort = null;
     let portWriter = null;
     let portReader = null;
@@ -732,7 +716,11 @@
 
     function escapeHtml(s) {
       return s.replace(/[&<>"']/g, (c) => ({
-        "&": "&", "<": "<", ">": ">", '"': """, "'": "'"
+        "&": "&",
+        "<": "<",
+        ">": ">",
+        '"': """,
+        "'": "'"
       }[c]));
     }
 
@@ -769,7 +757,9 @@
       }
 
       const now = Date.now();
-      const idleSec = lastActivityAt ? Math.floor((now - lastActivityAt) / 1000) : Math.floor((now - connectedAt) / 1000);
+      const idleSec = lastActivityAt
+        ? Math.floor((now - lastActivityAt) / 1000)
+        : Math.floor((now - connectedAt) / 1000);
 
       if (rxPackets === 0 && txPackets === 0) {
         linkPill.className = "pill idle";
@@ -873,7 +863,6 @@
       flashLamp(rxLamp, "flash-rx");
       updateConnectionDiagnostics();
 
-      // Parse MIC:<level> | P2P:<val> | VOX:<0/1>
       const micMatch = line.match(/MIC:(\d+)\s*\|\s*P2P:(\d+)\s*\|\s*VOX:(\d+)/i);
       if (micMatch) {
         const lvl = Math.min(100, Math.max(0, Number(micMatch[1])));
@@ -1037,7 +1026,6 @@
       logLine("sys", "تم فصل المنفذ.");
     }
 
-    // Speech Recognition Setup
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
 
@@ -1064,9 +1052,7 @@
             interim += text;
           }
         }
-        if (interim) {
-          interimText.textContent = `... ${interim}`;
-        }
+        interimText.textContent = interim ? `... ${interim}` : "";
       };
 
       recognition.onerror = (event) => {
@@ -1087,7 +1073,6 @@
       logLine("err", "المتصفح لا يدعم Web Speech API.");
     }
 
-    // Event Bindings
     connectBtn.addEventListener("click", requestAndConnect);
     quickReconnectBtn.addEventListener("click", quickReconnect);
     disconnectBtn.addEventListener("click", closeSerialPort);
